@@ -105,7 +105,7 @@ def collect(sources: list[str], db_path: str | None = None) -> None:
     _run_cleanup_task(
         delete_old_warnings,
         "warnings",
-        "警報クリーンアップ: %d件削除（24時間超）",
+        "警報クリーンアップ: %d件削除（72時間超）",
         path
     )
 

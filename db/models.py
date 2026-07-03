@@ -534,8 +534,8 @@ def delete_expired_tsunami_warnings(db_path: str | None = None, hours: int = 24)
         return cur.rowcount
 
 
-def delete_old_warnings(db_path: str | None = None, hours: int = 24) -> int:
-    """fetched_at から指定時間（デフォルト24時間）を超えた気象警報・注意報を削除する。
+def delete_old_warnings(db_path: str | None = None, hours: int = 72) -> int:
+    """fetched_at から指定時間（デフォルト72時間）を超えた気象警報・注意報を削除する。
 
     解除電文が欠けた場合のフォールバッククリーンアップ。削除件数を返す。
     """
