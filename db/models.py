@@ -534,6 +534,20 @@ def delete_expired_tsunami_warnings(db_path: str | None = None, hours: int = 24)
         return cur.rowcount
 
 
+def delete_old_warnings(db_path: str | None = None, hours: int = 72) -> int:
+    """fetched_at から指定時間（デフォルト72時間）を超えた気象警報・注意報を削除する。
+
+    解除電文が欠けた場合のフォールバッククリーンアップ。削除件数を返す。
+    """
+    threshold = (datetime.now() - timedelta(hours=hours)).strftime("%Y-%m-%d %H:%M:%S")
+    with get_conn(db_path) as conn:
+        cur = conn.execute(
+            "DELETE FROM warnings WHERE fetched_at < ?",
+            (threshold,),
+        )
+        return cur.rowcount
+
+
 def get_active_tsunami_warnings(db_path: str | None = None) -> list[dict]:
     """現在の津波警報・注意報一覧を返す。"""
     with get_conn(db_path) as conn:
