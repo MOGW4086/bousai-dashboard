@@ -7,7 +7,7 @@
 {% block content %}
 <h2>地震情報</h2>
 
-<form class="filter-form" method="get" action="/quake">
+<form class="filter-form" method="get" action="{{ url_for('quake') }}">
   <div class="form-inline">
     <label for="min_scale">震度フィルタ：</label>
     <select id="min_scale" name="min_scale">
