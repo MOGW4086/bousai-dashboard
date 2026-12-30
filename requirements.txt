@@ -1,4 +1,17 @@
-flask>=3.0.0
-requests>=2.31.0
-python-dotenv>=1.0.0
-lxml>=5.0.0
+# 確認した版に固定する。更新するときは、開発用フォルダで入れ直して動作を確かめる。
+# 直接使う部品: Flask, gunicorn, lxml, python-dotenv, requests
+blinker==1.9.0
+certifi==2026.11.20
+charset-normalizer==3.5.3
+click==8.5.1
+Flask==3.1.3
+gunicorn==27.0.1
+idna==3.22
+itsdangerous==2.2.0
+Jinja2==3.1.6
+lxml==6.2.1
+MarkupSafe==3.0.4
+python-dotenv==1.2.5
+requests==2.34.2
+urllib3==2.8.1
+Werkzeug==3.1.9

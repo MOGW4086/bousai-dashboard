@@ -1,0 +1,61 @@
+# 防災ダッシュボードの Web 画面（nginx の /bousai/ から転送される）
+[Unit]
+Description=Bousai Dashboard Web UI
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/run/bousai
+EnvironmentFile=/root/bousai-dashboard/.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+# 外部から直接アクセスされないよう 127.0.0.1 だけで待ち受ける
+ExecStart=/run/bousai/venv/bin/python -m gunicorn --bind 127.0.0.1:5001 --workers 1 --threads 4 --no-control-socket --access-logfile - web.app:app
+Restart=always
+RestartSec=5
+
+# root では動かさない。書き込めるのは /var/lib/bousai だけ（Web 画面と収集で同じユーザーを使う）
+DynamicUser=yes
+User=bousai
+StateDirectory=bousai
+StateDirectoryMode=0700
+UMask=0077
+
+# /root は隠し、必要なものだけを /run/bousai に読み取り専用で見せる
+ProtectHome=yes
+BindReadOnlyPaths=/root/bousai-dashboard/config.py:/run/bousai/config.py
+BindReadOnlyPaths=/root/bousai-dashboard/db:/run/bousai/db
+BindReadOnlyPaths=/root/bousai-dashboard/fetchers:/run/bousai/fetchers
+BindReadOnlyPaths=/root/bousai-dashboard/scheduler:/run/bousai/scheduler
+BindReadOnlyPaths=/root/bousai-dashboard/web:/run/bousai/web
+BindReadOnlyPaths=/root/bousai-dashboard/venv:/run/bousai/venv
+
+ProtectSystem=strict
+PrivateTmp=yes
+# ほかのアプリのデータや設定は見せない（ - は、なくてもエラーにしない指定）
+InaccessiblePaths=-/var/www -/etc/nginx -/etc/home-auth -/etc/letsencrypt -/opt
+ProtectProc=invisible
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+# 気象庁などから情報を取るため、インターネットには出られるようにしておく
+IPAddressDeny=10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 169.254.0.0/16 fc00::/7 fe80::/10
+MemoryMax=1G
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target

@@ -35,7 +35,7 @@
 {% else %}
 <section class="section">
   <div class="alert alert-info">
-    地域が登録されていません。<a href="/areas">地域設定</a>から登録してください。
+    地域が登録されていません。<a href="{{ url_for('areas') }}">地域設定</a>から登録してください。
   </div>
 </section>
 {% endif %}
