@@ -15,7 +15,7 @@ XML_FEED_STATE_RETENTION_DAYS = 14
 def get_conn(db_path: str | None = None) -> Generator[sqlite3.Connection, None, None]:
     """SQLite接続コンテキストマネージャ。commit/rollbackを自動制御する。"""
     path = db_path or Config.DB_PATH
-    conn = sqlite3.connect(path)
+    conn = sqlite3.connect(path, timeout=30)  # 画面の表示と収集が重なっても、終わるまで待つ
     conn.row_factory = sqlite3.Row
     try:
         yield conn
@@ -620,9 +620,10 @@ def get_latest_collection_log(db_path: str | None = None) -> list[dict]:
     with get_conn(db_path) as conn:
         rows = conn.execute(
             """
-            SELECT * FROM collection_log cl
-            WHERE ran_at = (SELECT MAX(ran_at) FROM collection_log WHERE source = cl.source)
-            ORDER BY source ASC
+            SELECT cl.* FROM collection_log cl
+            JOIN (SELECT source, MAX(ran_at) AS latest FROM collection_log GROUP BY source) m
+              ON m.source = cl.source AND m.latest = cl.ran_at
+            ORDER BY cl.source ASC
             """,
         ).fetchall()
         return [dict(r) for r in rows]
