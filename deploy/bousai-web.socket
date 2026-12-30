@@ -1,0 +1,12 @@
+# 防災ダッシュボード の入口。開けるのは root と nginx（www-data）だけ
+[Unit]
+Description=Bousai Dashboard socket
+
+[Socket]
+ListenStream=/run/bousai-web.sock
+SocketUser=root
+SocketGroup=www-data
+SocketMode=0660
+
+[Install]
+WantedBy=sockets.target

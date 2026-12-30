@@ -1,7 +1,8 @@
 # 防災ダッシュボードの Web 画面（nginx の /bousai/ から転送される）
 [Unit]
 Description=Bousai Dashboard Web UI
-After=network-online.target
+Requires=bousai-web.socket
+After=network-online.target bousai-web.socket
 Wants=network-online.target
 
 [Service]
@@ -9,8 +10,8 @@ Type=simple
 WorkingDirectory=/run/bousai
 EnvironmentFile=/root/bousai-dashboard/.env
 Environment=PYTHONDONTWRITEBYTECODE=1
-# 外部から直接アクセスされないよう 127.0.0.1 だけで待ち受ける
-ExecStart=/run/bousai/venv/bin/python -m gunicorn --bind 127.0.0.1:5001 --workers 1 --threads 4 --no-control-socket --access-logfile - web.app:app
+# 入口は systemd が用意したもの（bousai-web.socket）を使う
+ExecStart=/run/bousai/venv/bin/python -m gunicorn --workers 1 --threads 4 --no-control-socket --access-logfile - web.app:app
 Restart=always
 RestartSec=5
 
@@ -53,9 +54,12 @@ SystemCallFilter=@system-service
 SystemCallErrorNumber=EPERM
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 # 気象庁などから情報を取るため、インターネットには出られるようにしておく
-IPAddressDeny=10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 169.254.0.0/16 fc00::/7 fe80::/10
+IPAddressDeny=localhost 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 169.254.0.0/16 fc00::/7 fe80::/10
+# 名前を調べる DNS
+IPAddressAllow=127.0.0.53
 MemoryMax=1G
 TasksMax=64
 
 [Install]
 WantedBy=multi-user.target
+Also=bousai-web.socket

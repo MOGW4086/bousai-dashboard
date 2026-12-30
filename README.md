@@ -4,7 +4,7 @@
 
 ## スタック
 - Python + Flask（gunicorn）+ SQLite + cron + systemd
-- ポート: 5001（5000はhealth-dashboardが使用中）
+- 本番は nginx 専用のソケット `/run/bousai-web.sock` で受ける。開発時はポート 5001
 
 ## セットアップ
 
@@ -36,34 +36,11 @@ Web 画面（`bousai-web`）と収集（`bousai-collect`）は、専用ユーザ
 
 - 書き込めるのは `/var/lib/bousai`（データベース）だけ。`/root` などのほかのファイルは見えない
 - 見せているのは `config.py`・`db`・`fetchers`・`scheduler`・`web`・`venv` だけ。**ほかのファイルを読み込む変更をしたら、両方の service の `BindReadOnlyPaths` に追加する**
+- nginx からの接続は `/run/bousai-web.sock`（`deploy/bousai-web.socket`）で受ける
 - `git pull` のあとは `systemctl restart bousai-web` で反映する
 - 収集の記録は `journalctl -u bousai-collect` で見る
 
-以前の環境からの切り替え（1回だけ。失敗したら元に戻る。毎時0分の前後は避ける）:
-
-```bash
-cd /root/bousai-dashboard
-git pull
-python3 -m venv venv
-venv/bin/python -m pip install --upgrade pip
-venv/bin/python -m pip install -r requirements.txt
-bash deploy/migrate-to-isolated.sh
-```
-
-あとで元に戻すとき（`.env` も切り替え前に戻る。切り替え後に集めた情報と登録した地域は引き継がれず、`/var/lib/private/bousai.old` に残る）:
-
-```bash
-cd /root/bousai-dashboard &&
-ls data/before-isolation/web.service data/before-isolation/env &&
-systemctl stop bousai-web bousai-collect &&
-cp data/before-isolation/web.service /etc/systemd/system/bousai-web.service &&
-cp data/before-isolation/env .env &&
-rm -f /etc/systemd/system/bousai-collect.service /var/lib/bousai &&
-mv /var/lib/private/bousai /var/lib/private/bousai.old &&
-systemctl daemon-reload && systemctl start bousai-web
-```
-
-新しいサーバーでは、`.env` の `DB_PATH` を `/var/lib/bousai/disaster.db` にし、`deploy/` の service 2つを `/etc/systemd/system/` に複製して、`systemctl enable --now bousai-web` と `systemctl start bousai-collect` を実行する。
+新しいサーバーでは、`.env` の `DB_PATH` を `/var/lib/bousai/disaster.db` にし、`deploy/` の service 2つと socket を `/etc/systemd/system/` に複製して、`systemctl enable --now bousai-web.socket bousai-web` と `systemctl start bousai-collect` を実行する。
 
 ## データソース
 
